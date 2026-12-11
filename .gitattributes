@@ -1,0 +1,4 @@
+# The device runs launch.sh with BusyBox sh; CRLF would break it.
+*.sh  text eol=lf
+*.cmd text eol=crlf
+*.png binary

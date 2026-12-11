@@ -1,0 +1,6 @@
+{
+	"label": "File Transfer",
+	"icon": "icon.png",
+	"launch": "launch.sh",
+	"description": "Receive folders from a PC over Wi-Fi"
+}

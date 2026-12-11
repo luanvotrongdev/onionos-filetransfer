@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File Transfer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>File Transfer</h1>
+  <span id="host" class="muted"></span>
+</header>
+
+<main>
+  <section id="view-loading" class="card center">
+    <p class="muted">Connecting…</p>
+  </section>
+
+  <section id="view-login" class="card narrow" hidden>
+    <h2>Enter the PIN</h2>
+    <p class="muted">The PIN is shown on the device screen.</p>
+    <form id="login-form" autocomplete="off">
+      <input id="pin" name="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+             placeholder="000000" aria-label="PIN" required>
+      <button id="login-btn" type="submit" class="primary">Connect</button>
+    </form>
+    <p id="login-error" class="error" role="alert" hidden></p>
+  </section>
+
+  <div id="view-main" hidden>
+    <section class="card" id="card-dest">
+      <h2><span class="step">1</span> Destination on the device</h2>
+      <nav id="crumbs" class="crumbs" aria-label="Current folder"></nav>
+      <ul id="entries" class="entries"></ul>
+      <p id="dest-error" class="error" role="alert" hidden></p>
+      <div class="row between">
+        <span id="free" class="muted"></span>
+        <button id="newfolder-btn" type="button">New folder</button>
+      </div>
+      <form id="newfolder-form" class="row" hidden>
+        <input id="newfolder-name" type="text" placeholder="Folder name" aria-label="New folder name" maxlength="255" required>
+        <button type="submit" class="primary">Create</button>
+        <button id="newfolder-cancel" type="button">Cancel</button>
+      </form>
+    </section>
+
+    <section class="card" id="card-source">
+      <h2><span class="step">2</span> Folder to send</h2>
+      <div id="drop" class="drop" tabindex="0">
+        <p><strong>Drop a folder here</strong></p>
+        <p class="muted">or</p>
+        <button id="pick-btn" type="button">Choose folder…</button>
+        <input id="pick" type="file" webkitdirectory multiple hidden>
+      </div>
+      <div id="source-summary" hidden>
+        <div class="row between">
+          <div>
+            <strong id="source-name"></strong>
+            <div id="source-stats" class="muted"></div>
+          </div>
+          <button id="source-clear" type="button">Change</button>
+        </div>
+        <ul id="source-notes" class="notes"></ul>
+        <details id="problems" hidden>
+          <summary id="problems-summary"></summary>
+          <ul id="problems-list" class="filelist"></ul>
+        </details>
+      </div>
+    </section>
+
+    <section class="card" id="card-send">
+      <h2><span class="step">3</span> Send</h2>
+      <div id="send-setup">
+        <fieldset id="mode" class="mode">
+          <legend>If a file already exists on the device</legend>
+          <label><input type="radio" name="mode" value="skip" checked> Skip it</label>
+          <label><input type="radio" name="mode" value="overwrite"> Replace it</label>
+        </fieldset>
+        <p id="send-plan" class="muted"></p>
+        <p id="send-warning" class="error" role="alert" hidden></p>
+        <button id="send-btn" type="button" class="primary big" disabled>Send</button>
+      </div>
+
+      <div id="send-progress" hidden>
+        <progress id="bar" max="1" value="0"></progress>
+        <p id="progress-text"></p>
+        <p id="progress-current" class="muted ellipsis"></p>
+        <button id="cancel-btn" type="button">Cancel</button>
+      </div>
+
+      <div id="send-result" hidden>
+        <p id="result-title" class="result"></p>
+        <p id="result-text" class="muted"></p>
+        <details id="failed" hidden>
+          <summary id="failed-summary"></summary>
+          <ul id="failed-list" class="filelist"></ul>
+        </details>
+        <div class="row">
+          <button id="retry-btn" type="button" class="primary" hidden>Retry unsent files</button>
+          <button id="again-btn" type="button">Send another folder</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
