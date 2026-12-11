@@ -11,6 +11,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -172,9 +173,34 @@ func (s *Store) mkdirAll(parts []string) error {
 		return nil
 	}
 	if err := s.root.MkdirAll(rel(parts), 0o755); err != nil {
+		if s.underFile(parts, err) {
+			return ErrConflict
+		}
 		return mapErr(err)
 	}
 	return nil
+}
+
+// underFile reports whether err, from an operation on parts, means that one
+// of its parent folders is really a file. Linux says so with ENOTDIR, which
+// mapErr already turns into ErrConflict. Windows reports the same case as
+// "path not found", indistinguishable from a path that does not exist yet
+// (Go matches that error to both fs.ErrNotExist and ENOTDIR), so there the
+// parents are looked at, nearest first.
+func (s *Store) underFile(parts []string, err error) bool {
+	if runtime.GOOS != "windows" || !errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	for i := len(parts) - 1; i > 0; i-- {
+		fi, err := s.root.Lstat(rel(parts[:i]))
+		if err == nil {
+			return !fi.IsDir()
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return false
+		}
+	}
+	return false
 }
 
 // Status values returned by Check.
@@ -226,8 +252,11 @@ func (s *Store) checkOne(base []string, e CheckEntry) string {
 			return StatusOK
 		}
 		return StatusExists
+	case s.underFile(parts, err):
+		return StatusConflict
 	case errors.Is(err, fs.ErrNotExist):
 		return StatusOK
+	// After ErrNotExist: on Windows "path not found" also matches ENOTDIR.
 	case errors.Is(err, syscall.ENOTDIR):
 		return StatusConflict
 	default:
@@ -290,6 +319,8 @@ func (s *Store) checkTarget(parts []string, overwrite bool) error {
 		return ErrConflict
 	case err == nil && !overwrite:
 		return ErrExists
+	case s.underFile(parts, err):
+		return ErrConflict
 	case err == nil, errors.Is(err, fs.ErrNotExist):
 		return nil
 	default:

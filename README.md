@@ -30,13 +30,11 @@ dist/App/FileTransfer/         ← the same files, unzipped
     icon.png
 ```
 
-No `make` (for example on Windows)? Build the program by hand and copy the other three files next to it:
+No `make`? Run the same step with Go alone. It works the same on Windows, macOS and Linux:
 
 ```bash
-CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags="-s -w" -o dist/App/FileTransfer/filetransfer ./cmd/filetransfer
+go run ./tools/build package
 ```
-
-On Windows PowerShell, set the variables first: `$env:CGO_ENABLED=0; $env:GOOS="linux"; $env:GOARCH="arm"; $env:GOARM=7`, then run the `go build …` part. Afterwards copy `config.json`, `launch.sh` and `icon.png` from `app/FileTransfer/` into `dist/App/FileTransfer/`.
 
 ### 2. Copy it to the SD card
 
@@ -142,7 +140,7 @@ Extra flags are passed through:
 | `--platform auto\|onion\|desktop` | Force a platform; `auto` detects the device |
 | `-v` | Log server activity |
 
-`make desktop` builds standalone binaries for macOS, Windows and Linux into `dist/desktop/`.
+`make desktop` (or `go run ./tools/build desktop`) builds standalone binaries for macOS, Windows and Linux into `dist/desktop/`.
 
 ## Development
 
