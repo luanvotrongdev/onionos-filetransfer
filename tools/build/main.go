@@ -1,12 +1,19 @@
-// Command build cross-compiles and packages the app using nothing but Go, so
-// the same steps work from make, sh, cmd.exe or PowerShell. On Windows, make
-// runs recipes through cmd.exe, which has no "VAR=value cmd" syntax and no
-// cp, chmod, rm or zip; this program replaces all of them.
+// Command build is the project's only build entry point. It needs nothing
+// but Go, so the same commands work from sh, cmd.exe and PowerShell; there is
+// no Makefile, because make on Windows runs recipes through cmd.exe, which has
+// no "VAR=value cmd" syntax and no cp, chmod, rm or zip.
 //
+//	go run ./tools/build test      # go vet + go test
+//	go run ./tools/build run       # run here against ./sandbox (desktop platform)
 //	go run ./tools/build device    # dist/App/FileTransfer/
 //	go run ./tools/build package   # device, then dist/FileTransfer.zip
 //	go run ./tools/build desktop   # dist/desktop/ binaries
 //	go run ./tools/build clean     # remove dist/
+//
+// Arguments after "test" go to go test, and after "run" to the app:
+//
+//	go run ./tools/build test -run TestFolderRoundTrip ./internal/server
+//	go run ./tools/build run --pin 123456
 package main
 
 import (
@@ -17,6 +24,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path"
 	"path/filepath"
 )
@@ -36,12 +44,20 @@ var appFiles = []string{"config.json", "launch.sh", "icon.png"}
 var executables = map[string]bool{binName: true, "launch.sh": true}
 
 func main() {
-	if len(os.Args) != 2 {
+	if len(os.Args) < 2 {
+		usage()
+	}
+	target, extra := os.Args[1], os.Args[2:]
+	if len(extra) > 0 && target != "test" && target != "run" {
 		usage()
 	}
 	var err error
 	if err = chdirModuleRoot(); err == nil {
-		switch os.Args[1] {
+		switch target {
+		case "test":
+			err = test(extra)
+		case "run":
+			err = run(extra)
 		case "device":
 			err = device()
 		case "package":
@@ -55,14 +71,54 @@ func main() {
 		}
 	}
 	if err != nil {
+		// A failed child has already printed why; pass its exit code on.
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			os.Exit(exit.ExitCode())
+		}
 		fmt.Fprintln(os.Stderr, "build:", err)
 		os.Exit(1)
 	}
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: go run ./tools/build device|package|desktop|clean")
+	fmt.Fprintln(os.Stderr, `usage: go run ./tools/build <target>
+
+  test [go test args]   vet and test everything on this machine
+  run [app flags]       run here against ./sandbox, standing in for the device
+  device                cross-compile for the Miyoo Mini Plus into dist/App/FileTransfer
+  package               device, then dist/FileTransfer.zip for the SD card
+  desktop               standalone macOS, Windows and Linux binaries in dist/desktop
+  clean                 remove dist`)
 	os.Exit(2)
+}
+
+// goCmd runs the go tool attached to this terminal.
+func goCmd(args ...string) error {
+	cmd := exec.Command("go", args...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	return cmd.Run()
+}
+
+// test vets and tests the module. Extra arguments replace the default
+// "./..." so a single package or test can be selected.
+func test(extra []string) error {
+	if err := goCmd("vet", "./..."); err != nil {
+		return err
+	}
+	if len(extra) == 0 {
+		extra = []string{"./..."}
+	}
+	return goCmd(append([]string{"test"}, extra...)...)
+}
+
+// run starts the app on this machine with the desktop platform. Ctrl+C
+// reaches the app directly from the terminal; this process ignores it so it
+// stays alive until the app has cleaned up and exited.
+func run(extra []string) error {
+	signal.Ignore(os.Interrupt)
+	args := []string{"run", pkg, "--platform", "desktop", "--root", "sandbox"}
+	return goCmd(append(args, extra...)...)
 }
 
 // chdirModuleRoot moves to the directory holding go.mod, so relative paths

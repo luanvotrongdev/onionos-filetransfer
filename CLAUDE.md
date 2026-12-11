@@ -11,16 +11,17 @@ One pure-Go binary with the web page embedded, bootstrapped by a POSIX `sh` laun
 ## Commands
 
 ```bash
-make test        # go vet ./... && go test ./...
-make run         # run on this machine against ./sandbox (desktop platform)
-make device      # cross-compile for the device into dist/App/FileTransfer/
-make desktop     # standalone macOS / Windows / Linux binaries in dist/desktop/
-make package     # dist/FileTransfer.zip, unzips onto the SD card root
+go run ./tools/build test       # go vet ./... && go test ./...
+go run ./tools/build run        # run on this machine against ./sandbox (desktop platform)
+go run ./tools/build device     # cross-compile for the device into dist/App/FileTransfer/
+go run ./tools/build desktop    # standalone macOS / Windows / Linux binaries in dist/desktop/
+go run ./tools/build package    # dist/FileTransfer.zip, unzips onto the SD card root
+go run ./tools/build clean      # remove dist/
 ```
 
-`device`, `desktop`, `package` and `clean` are thin wrappers around `go run ./tools/build <target>`, which does the cross-compiling, copying and zipping in Go. Keep recipes free of shell syntax (`VAR=x cmd`, `cp`, `rm`, `zip`, `mkdir -p`): GNU make on Windows runs them through `cmd.exe`. The zip is written with `/` separators and Unix modes (0755 for `filetransfer` and `launch.sh`) on every OS.
+`tools/build` is the only build entry point: a stdlib-only Go program, so Go is the single requirement and the commands are identical in sh, cmd.exe and PowerShell. There is deliberately no Makefile (make on Windows runs recipes through `cmd.exe`, which has no `VAR=x cmd`, `cp`, `rm` or `zip`); add new build steps to `tools/build`, not to shell scripts. The zip is written with `/` separators and Unix modes (0755 for `filetransfer` and `launch.sh`) on every OS.
 
-Single test: `go test ./internal/server -run TestFolderRoundTrip`. `scripts/run.sh` / `scripts\run.cmd` wrap `go run` for desktop checks and pass flags through (`--pin 123456` gives a fixed PIN; `--addr`, `--root`, `-v`).
+Arguments after `test` go to `go test`, and after `run` to the app: `go run ./tools/build test -run TestFolderRoundTrip ./internal/server`, `go run ./tools/build run --pin 123456` (also `--addr`, `--root`, `-v`). Plain `go test ./internal/server -run TestFolderRoundTrip` works too. `scripts/run.sh` / `scripts\run.cmd` are older shortcuts for the same `run`.
 
 The device build is `CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7`. Keep cgo off: linking the device's libc would need Onion's Docker toolchain. After changing anything OS-specific, also run `GOOS=windows go build ./...` — Windows is a supported check platform but is only ever compiled here, never run.
 
@@ -35,7 +36,7 @@ internal/storage   all file access, confined to the root; FAT32 rules
 internal/auth      PIN, sessions, lockout
 web/               index.html, app.js, style.css (go:embed)
 app/FileTransfer/  config.json, launch.sh, icon.png — the on-device package
-tools/build        build/package helper behind the make targets (not part of the app)
+tools/build        the build command: test, run, device, desktop, package, clean (not part of the app)
 ```
 
 **The platform layer is the central design rule.** Everything that differs between the handheld and a desktop goes through `platform.Platform` (preflight checks, default root, LAN address, keep-awake, showing the URL/PIN, the stop confirmation, error display, sync). `onion` implements it by running Onion's own `infoPanel` and `prompt` binaries and touching its flag files; `desktop` uses the terminal; `fake` is scripted for tests. Nothing outside `internal/platform` may reference device paths or helper programs. Plain OS differences that are not about the device (free disk space, `sync`, disk-full errors) are split by build tag next to their users instead (`storage/free_*.go`, `platform/sync_*.go`).

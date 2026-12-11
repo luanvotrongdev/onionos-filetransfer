@@ -16,10 +16,10 @@ Send a folder from a PC to a Miyoo Mini Plus running [OnionOS](https://github.co
 ### 1. Build the app package
 
 ```bash
-make package
+go run ./tools/build package
 ```
 
-This creates:
+Go is the only tool needed, and the command is the same on Windows, macOS and Linux. It creates:
 
 ```
 dist/FileTransfer.zip          ← ready to unzip onto the SD card
@@ -28,12 +28,6 @@ dist/App/FileTransfer/         ← the same files, unzipped
     launch.sh
     config.json
     icon.png
-```
-
-No `make`? Run the same step with Go alone. It works the same on Windows, macOS and Linux:
-
-```bash
-go run ./tools/build package
 ```
 
 ### 2. Copy it to the SD card
@@ -121,16 +115,10 @@ The server only runs while the app is open on the device, and the PIN changes ev
 The same program runs on macOS, Windows and Linux. It prints the address and PIN in the terminal and writes uploads into `./sandbox` instead of an SD card.
 
 ```bash
-scripts/run.sh
+go run ./tools/build run
 ```
 
-On Windows:
-
-```bat
-scripts\run.cmd
-```
-
-Extra flags are passed through:
+Flags after `run` are passed to the app, for example `go run ./tools/build run --pin 123456`:
 
 | Flag | Meaning |
 |---|---|
@@ -140,12 +128,19 @@ Extra flags are passed through:
 | `--platform auto\|onion\|desktop` | Force a platform; `auto` detects the device |
 | `-v` | Log server activity |
 
-`make desktop` (or `go run ./tools/build desktop`) builds standalone binaries for macOS, Windows and Linux into `dist/desktop/`.
+`go run ./tools/build desktop` builds standalone binaries for macOS, Windows and Linux into `dist/desktop/`.
 
 ## Development
 
-```bash
-make test
-```
+Everything goes through one Go command; there is no Makefile.
+
+| Command | What it does |
+|---|---|
+| `go run ./tools/build test` | `go vet` and `go test` for the whole project |
+| `go run ./tools/build run` | Run on this machine against `./sandbox` |
+| `go run ./tools/build device` | Cross-compile for the device into `dist/App/FileTransfer/` |
+| `go run ./tools/build package` | The device build plus `dist/FileTransfer.zip` |
+| `go run ./tools/build desktop` | Standalone binaries in `dist/desktop/` |
+| `go run ./tools/build clean` | Remove `dist/` |
 
 See [CLAUDE.md](CLAUDE.md) for the architecture and the platform constraints.
