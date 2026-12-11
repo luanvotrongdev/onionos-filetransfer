@@ -57,16 +57,16 @@ This is why `launch.sh` is only a bootstrap: the Go process is the parent of the
 - Browser behaviour is checked by running the desktop platform and driving the page. Native file dialogs cannot be automated; call the page's `setSource(files, dirs)` with constructed `File` objects, or dispatch a synthetic `drop` with fake entry objects, then inspect the sandbox on disk.
 - Not verifiable from a dev machine: that the binary starts on the device's kernel, how `infoPanel`/`prompt` behave as children of a Go process, per-file fsync cost on a real SD card, and actually running on Windows.
 
-## The `Onion/` submodule is reference material only
+## Where OnionOS conventions come from
 
-`Onion/` is a shallow submodule of https://github.com/OnionUI/Onion.git, kept so the firmware's conventions can be read locally. Never edit it, build it, or import from it. After a fresh clone: `git submodule update --init --depth 1`.
+The firmware is not vendored here. When a platform fact needs checking, read the upstream source at https://github.com/OnionUI/Onion (the facts below were taken from commit `07505ea`, Onion v4.4.0-beta). It used to be a submodule here and was removed on purpose; use a temporary shallow clone outside this repo instead, and do not copy code from it.
 
-Where to look:
+Where to look in that repo:
 
-- `Onion/static/packages/App/*/App/*/` — stock apps' `config.json` + `launch.sh`.
-- `Onion/static/build/.tmp_update/runtime.sh` — the loop that launches apps.
-- `Onion/static/build/.tmp_update/script/network/update_networking.sh` — the firmware's own network services and Wi-Fi checks.
-- `Onion/src/infoPanel`, `Onion/src/prompt`, `Onion/src/common/utils/apps.h` — the helpers this app runs, and how MainUI builds the launch command.
+- `static/packages/App/*/App/*/` — stock apps' `config.json` + `launch.sh`.
+- `static/build/.tmp_update/runtime.sh` — the loop that launches apps.
+- `static/build/.tmp_update/script/network/update_networking.sh` — the firmware's own network services and Wi-Fi checks.
+- `src/infoPanel`, `src/prompt`, `src/common/utils/apps.h` — the helpers this app runs, and how MainUI builds the launch command.
 
 ## OnionOS facts the code depends on
 
