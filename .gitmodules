@@ -1,0 +1,4 @@
+[submodule "Onion"]
+	path = Onion
+	url = https://github.com/OnionUI/Onion.git
+	shallow = true
